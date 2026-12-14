@@ -1,0 +1,5 @@
+sample	genus	species	biosample	bioproject	source	runs	libraries	initial_project	cov_cat
+SAMN54561434	Trifolium	occidentale	SAMN54561434	PRJNA1401242	DOE JGI	SRR36844004	Trifolium occidentale PI 641364 Resequencing	outgroups	high
+SAMN10962896	Trifolium	occidentale	SAMN10962896	PRJNA521254	AgResearch	SRR8593471,SRR8593473,SRR8593474	To_500bp_PE_2,To_180bp_PE,To_500bp_PE_1	outgroups	high
+SAMN54561396	Trifolium	pallescens	SAMN54561396	PRJNA1401203	DOE JGI	SRR36844011	Trifolium pallescens PI 631776 Resequencing	outgroups	high
+SAMN10994942	Trifolium	pallescens	SAMN10994942	PRJNA523043	AgResearch	SRR8617466	Tp_180bp_PE	outgroups	high
