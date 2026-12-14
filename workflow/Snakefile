@@ -191,9 +191,12 @@ MULTIQC_REPORTS = [
     for p in PROJECTS
 ]
 
-# QC summary tables across all projects
+# QC summary tables across all projects.
+# The per-sample table's basename is configurable so a clover run can keep the
+# name clover_ref_panel consumes; defaults to a species-agnostic name.
+SAMPLE_QC_NAME = config.get("sample_qc_filename", "sample_qc_summary.tsv")
 QC_SUMMARY = [
-    f"{OUTDIR}/qc_summary/all_clover_samples_metadata_withQC.txt",
+    f"{OUTDIR}/qc_summary/{SAMPLE_QC_NAME}",
     f"{OUTDIR}/qc_summary/read_qc_summary.tsv",
 ]
 
@@ -482,8 +485,8 @@ rule multiqc:
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Rule 8: QC summary tables across all projects (R/tidyverse), localrule
-#   all_clover_samples_metadata_withQC.txt: one row per sample, sample metadata
-#       from metadata_file + mosdepth, flagstat and Picard metrics
+#   <sample_qc_filename>:  one row per sample — QC metrics (mosdepth, flagstat,
+#       Picard), optionally left-joined with columns from metadata_file when set
 #   read_qc_summary.tsv:   one row per lane    (fastp; FastQC R1 and R2)
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -494,13 +497,21 @@ LANE_TABLE = [
     for s in SAMPLES for l in SAMPLE_LANES[s]
 ]
 
+def qc_summary_input(wildcards):
+    # metadata_file is optional: when unset, qc_summary writes QC metrics only
+    d = {
+        "multiqc": expand(f"{OUTDIR}/{{project}}/qc/multiqc/multiqc_data", project=PROJECTS),
+        "samples": config["samples_file"],
+    }
+    if config.get("metadata_file"):
+        d["metadata"] = config["metadata_file"]
+    return d
+
 rule qc_summary:
     input:
-        multiqc = expand(f"{OUTDIR}/{{project}}/qc/multiqc/multiqc_data", project=PROJECTS),
-        samples  = config["samples_file"],
-        metadata = config.get("metadata_file", config["samples_file"]),
+        unpack(qc_summary_input),
     output:
-        sample_qc = f"{OUTDIR}/qc_summary/all_clover_samples_metadata_withQC.txt",
+        sample_qc = f"{OUTDIR}/qc_summary/{SAMPLE_QC_NAME}",
         read_qc   = f"{OUTDIR}/qc_summary/read_qc_summary.tsv",
     conda: "envs/r.yaml"
     log:
