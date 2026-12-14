@@ -2,13 +2,21 @@
 # Pipeline configuration
 # ──────────────────────────────────────────────────────────────────────────────
 
-# Path to sample metadata TSV (must contain columns: sample, cov_cat)
+# Path to sample sheet TSV (must contain columns: sample, cov_cat, initial_project)
 # samples_file: "../resources/all_clover_samples.txt"
 samples_file: "../resources/outgroup_samples.tsv"
 
-# Sample metadata joined (by sample) onto the per-sample QC summary,
-# written as qc_summary/all_clover_samples_metadata_withQC.txt (cov_cat dropped)
-metadata_file: "../resources/all_clover_samples.txt"
+# Optional. External metadata TSV left-joined (by sample) onto the per-sample QC
+# summary, with its cov_cat column dropped. Unset -> the QC summary holds only
+# sample + project + QC metrics (used for the outgroup run, which has no such
+# metadata). For a clover run, set this to the sample sheet and also set
+# sample_qc_filename below.
+# metadata_file: "../resources/all_clover_samples.txt"
+
+# Optional. Basename of the per-sample QC summary written under qc_summary/.
+# Defaults to sample_qc_summary.tsv. A clover run must set this to
+# all_clover_samples_metadata_withQC.txt (the name clover_ref_panel reads).
+# sample_qc_filename: "all_clover_samples_metadata_withQC.txt"
 
 # Root directory to search recursively for FASTQs.
 # FASTQs must be named {sample}_*R1*.fastq.gz / {sample}_*R2*.fastq.gz

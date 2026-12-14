@@ -163,24 +163,33 @@ if (length(problems_found) > 0) {
 # keeps counts exact and removes the floating-point noise
 tidy_numbers <- function(d) mutate(d, across(where(is.double), ~ round(.x, 6)))
 
-# ── Join sample metadata ────────────────────────────────────────────────────
-# Read verbatim (no NA conversion, no type guessing) so coordinates and IDs are
-# written back exactly as in the sheet; rows keep the metadata file's order
-metadata <- read_tsv(snakemake@input[["metadata"]], na = character(),
-                     col_types = cols(.default = col_character()))
-if (!"sample" %in% names(metadata)) fail(snakemake@input[["metadata"]], " has no 'sample' column")
-dup_meta <- unique(metadata$sample[duplicated(metadata$sample)])
-if (length(dup_meta) > 0) fail("Duplicated samples in ", snakemake@input[["metadata"]], ": ", show(dup_meta))
-no_meta <- setdiff(sample_qc$sample, metadata$sample)
-if (length(no_meta) > 0) {
-    fail(length(no_meta), " sample(s) have QC but no row in ", snakemake@input[["metadata"]], ": ", show(no_meta))
+# ── Join sample metadata (optional) ─────────────────────────────────────────
+# metadata_file is optional. When the pipeline supplies it, its columns are
+# left-joined onto the per-sample QC by `sample` (cov_cat dropped); read
+# verbatim (no NA conversion, no type guessing) so coordinates and IDs are
+# written back exactly as in the sheet, keeping the metadata file's row order.
+# When it is not supplied (e.g. outgroup reads with no such metadata), the
+# per-sample table is just sample + project + QC metrics.
+metadata_path <- if ("metadata" %in% names(snakemake@input)) snakemake@input[["metadata"]] else NULL
+
+if (is.null(metadata_path)) {
+    sample_qc_out <- tidy_numbers(sample_qc)
+} else {
+    metadata <- read_tsv(metadata_path, na = character(),
+                         col_types = cols(.default = col_character()))
+    if (!"sample" %in% names(metadata)) fail(metadata_path, " has no 'sample' column")
+    dup_meta <- unique(metadata$sample[duplicated(metadata$sample)])
+    if (length(dup_meta) > 0) fail("Duplicated samples in ", metadata_path, ": ", show(dup_meta))
+    no_meta <- setdiff(sample_qc$sample, metadata$sample)
+    if (length(no_meta) > 0) {
+        fail(length(no_meta), " sample(s) have QC but no row in ", metadata_path, ": ", show(no_meta))
+    }
+    sample_qc_out <- metadata |>
+        select(-any_of("cov_cat")) |>
+        inner_join(select(tidy_numbers(sample_qc), -project), by = "sample")
 }
 
-sample_qc_meta <- metadata |>
-    select(-any_of("cov_cat")) |>
-    inner_join(select(tidy_numbers(sample_qc), -project), by = "sample")
-
-write_tsv(sample_qc_meta, snakemake@output[["sample_qc"]], na = "NA")
+write_tsv(sample_qc_out, snakemake@output[["sample_qc"]], na = "NA")
 write_tsv(tidy_numbers(read_qc),   snakemake@output[["read_qc"]],   na = "NA")
 
 message(sprintf("%d samples and %d lanes across %d project(s): %s",
