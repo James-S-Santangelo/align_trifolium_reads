@@ -1,0 +1,7 @@
+# scripts/download_f2_gbs.sh only (not used by a rule)
+channels:
+    - conda-forge
+    - bioconda
+dependencies:
+    - sra-tools=3.4.1
+    - pigz=2.8

@@ -1,0 +1,12 @@
+# Overrides of server.yaml for the DG and SG F2 crosses (GBS; Olsen et al. 2021).
+# Pass both files, this one last:
+#   snakemake --configfile ../config/server.yaml ../config/f2_gbs.yaml --profile profile/ --sdm conda -j <cores>
+# FASTQs: bash workflow/scripts/download_f2_gbs.sh <fastq_dir>
+#
+# The BAMs feed clover_genetic_map (f2_gbs.bam there). GATK MarkDuplicates flags
+# 70-90% of these reads: GBS fragments of a locus share both cut sites, so
+# nearly all look like duplicates. The flags are expected and
+# clover_genetic_map ignores them; any other tool would have to be told to.
+samples_file: "../resources/f2_gbs_samples.tsv"
+fastq_dir: "/scratch/jsantang/align_f2_gbs/raw_reads"      # EDIT
+results_prefix: "/scratch/jsantang/align_f2_gbs"           # EDIT; clover_genetic_map reads {this}/{initial_project}/markdup/
