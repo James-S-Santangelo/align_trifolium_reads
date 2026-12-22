@@ -60,3 +60,19 @@ For execution on a SLURM cluster, the pipeline can be executed by running:
 Note that the YAML configfile at [slurm](./workflow/slurm/confilg.yaml) will
 likely need to be modified to accommodate the paths on your cluster.
 
+### DG and SG F2 crosses (GBS)
+
+The 1,000 F2s and 39 parent libraries of Olsen et al. (2021), for the linkage
+maps in [clover_genetic_map](https://github.com/James-S-Santangelo/clover_genetic_map):
+
+```bash
+conda env create -f workflow/envs/sra.yaml -n sra && conda activate sra
+bash workflow/scripts/download_f2_gbs.sh /scratch/jsantang/align_f2_gbs/raw_reads 8
+# then, in the pipeline's own environment
+cd workflow
+snakemake --configfile ../config/server.yaml ../config/f2_gbs.yaml --profile profile/ --sdm conda -j <cores>
+```
+
+`resources/f2_gbs_samples.tsv` leaves out two failed libraries (GD127_F203 and
+GD151_F203, 10 and 45 read pairs). 70-90% of reads are flagged as
+duplicates; that is expected for GBS (see `config/f2_gbs.yaml`).
