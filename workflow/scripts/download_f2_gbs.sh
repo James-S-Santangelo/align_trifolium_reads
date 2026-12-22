@@ -18,10 +18,11 @@ if [ "$#" -lt 1 ]; then
     sed -n '2,8p' "$0"
     exit 1
 fi
-export OUT=$1
+mkdir -p "$1"
+OUT=$(cd "$1" && pwd)   # absolute: fetch() changes directory
+export OUT
 JOBS=${2:-4}
 SHEET=${3:-$(dirname "$0")/../../resources/f2_gbs_samples.tsv}
-mkdir -p "$OUT"
 
 fetch() {
     set -euo pipefail
@@ -48,6 +49,8 @@ export -f fetch
 
 awk -F'\t' 'NR == 1 { for (i = 1; i <= NF; i++) c[$i] = i; next }
             { print $c["sample"], $c["run"], $c["read_pairs"] }' "$SHEET" \
-    | xargs -P "$JOBS" -L 1 bash -c 'fetch "$@"' _
+    | xargs -P "$JOBS" -L 1 bash -c 'fetch "$@"' _ \
+    || echo "Some samples failed (see above); run the same command again to retry them" >&2
 n=$(find "$OUT" -maxdepth 1 -name '*_2.fastq.gz' | wc -l)
 echo "$n of $(($(wc -l <"$SHEET") - 1)) samples in $OUT"
+[ "$n" -eq "$(($(wc -l <"$SHEET") - 1))" ]
